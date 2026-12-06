@@ -10,7 +10,7 @@
 #include <utility>
 
 namespace {
-std::string read_file(const std::filesystem::path& path) {
+std::string read_file(const std::filesystem::path &path) {
   std::ifstream input(path, std::ios::binary);
   if (!input) {
     throw std::runtime_error("cannot open test file: " + path.string());
@@ -31,8 +31,9 @@ std::string unique_suffix() {
 }
 
 class TemporaryDirectory {
- public:
-  explicit TemporaryDirectory(std::filesystem::path path) : path_(std::move(path)) {
+public:
+  explicit TemporaryDirectory(std::filesystem::path path)
+      : path_(std::move(path)) {
     std::filesystem::create_directory(path_);
   }
 
@@ -46,12 +47,12 @@ class TemporaryDirectory {
     std::filesystem::remove(path_, error);
   }
 
-  const std::filesystem::path& path() const { return path_; }
+  const std::filesystem::path &path() const { return path_; }
 
- private:
+private:
   std::filesystem::path path_;
 };
-}
+} // namespace
 
 int main() {
   try {
@@ -69,10 +70,11 @@ int main() {
         throw std::runtime_error("test account registration failed");
       }
 
-      const auto ciphertext =
-          crypto::sealed_to_json(crypto::aes_gcm_encrypt(note_key, "shared test file"));
+      const auto ciphertext = crypto::sealed_to_json(
+          crypto::aes_gcm_encrypt(note_key, "shared test file"));
       const auto note_id = store.add_note("test-owner", ciphertext.dump());
-      crypto::generate_ecdh_keypair(private_key_path.string(), public_key_path.string(),
+      crypto::generate_ecdh_keypair(private_key_path.string(),
+                                    public_key_path.string(),
                                     private_key_password);
 
       const auto wrapped_key =
@@ -89,32 +91,35 @@ int main() {
       }
 
       const auto note_key_from_share = crypto::unwrap_note_key(
-          share.at("wrapped_key"), read_file(private_key_path), private_key_password,
-          share.at("note_id").get<std::string>());
+          share.at("wrapped_key"), read_file(private_key_path),
+          private_key_password, share.at("note_id").get<std::string>());
       if (note_key_from_share != note_key) {
         throw std::runtime_error("recipient recovered the wrong note key");
       }
       const auto plaintext = crypto::aes_gcm_decrypt(
-          note_key_from_share, crypto::sealed_from_json(share.at("ciphertext")));
+          note_key_from_share,
+          crypto::sealed_from_json(share.at("ciphertext")));
       if (plaintext != "shared test file") {
         throw std::runtime_error("recipient did not recover the shared file");
       }
 
       bool rejected_share_id = false;
       try {
-        crypto::unwrap_note_key(share.at("wrapped_key"), read_file(private_key_path),
+        crypto::unwrap_note_key(share.at("wrapped_key"),
+                                read_file(private_key_path),
                                 private_key_password, *share_id);
-      } catch (const std::exception&) {
+      } catch (const std::exception &) {
         rejected_share_id = true;
       }
       if (!rejected_share_id) {
-        throw std::runtime_error("wrapped key unexpectedly accepted the share ID as context");
+        throw std::runtime_error(
+            "wrapped key unexpectedly accepted the share ID as context");
       }
     }
 
     std::cout << "ECDH share context test passed\n";
     return 0;
-  } catch (const std::exception& error) {
+  } catch (const std::exception &error) {
     std::cerr << "ECDH share context test failed: " << error.what() << '\n';
     return 1;
   }
