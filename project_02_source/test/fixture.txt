@@ -1,0 +1,2 @@
+﻿Ghi chú kiểm thử mẫu Lab 2.
+Dữ liệu này chỉ dùng để kiểm tra mã hóa/giải mã; không chứa thông tin cá nhân.

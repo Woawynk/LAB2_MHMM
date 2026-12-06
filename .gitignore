@@ -1,0 +1,4 @@
+project_02_source/build/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
