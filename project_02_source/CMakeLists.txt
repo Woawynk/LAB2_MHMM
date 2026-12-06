@@ -16,7 +16,10 @@ add_executable(lab2
     src/main.cpp
     src/crypto.cpp
     src/store.cpp
-    src/app.cpp
+    src/utils.cpp
+    src/net_utils.cpp
+    src/server.cpp
+    src/cli.cpp
 )
 target_include_directories(lab2 PRIVATE include)
 target_link_libraries(lab2 PRIVATE

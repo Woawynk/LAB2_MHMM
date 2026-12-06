@@ -1,9 +1,10 @@
-﻿#include "app.hpp"
+﻿#include "server.hpp"
+#include "cli.hpp"
+
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
-#include <string>
-#include <vector>
+
 int main(int argc, char **argv) {
   try {
     if (argc >= 2 && std::string(argv[1]) == "server") {
