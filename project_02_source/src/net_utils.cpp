@@ -5,7 +5,8 @@ void send_json(httplib::Response &res, int status, const json &value) {
   res.status = status;
   res.set_content(value.dump(), "application/json; charset=utf-8");
 }
-void send_error(httplib::Response &res, int status, const std::string &message) {
+void send_error(httplib::Response &res, int status,
+                const std::string &message) {
   send_json(res, status, {{"error", message}});
 }
 bool parse_body(const httplib::Request &req, json &out) {
@@ -37,20 +38,27 @@ bool valid_wrapped_key(const json &value) {
     return false;
   }
 }
-bool auth_user(const httplib::Request &req, const std::string &secret, std::string &username) {
+bool auth_user(const httplib::Request &req, const std::string &secret,
+               std::string &username) {
   const auto h = req.get_header_value("Authorization");
   const std::string prefix = "Bearer ";
-  return h.rfind(prefix, 0) == 0 && crypto::verify_token(h.substr(prefix.size()), secret, username);
+  return h.rfind(prefix, 0) == 0 &&
+         crypto::verify_token(h.substr(prefix.size()), secret, username);
 }
 httplib::Headers auth_headers(const std::string &token) {
   return {{"Authorization", "Bearer " + token}};
 }
-json request_json(const std::string &base, const std::string &method, const std::string &path, const std::string &token, const json &body) {
+json request_json(const std::string &base, const std::string &method,
+                  const std::string &path, const std::string &token,
+                  const json &body) {
   httplib::Client cli(base);
   cli.set_connection_timeout(5, 0);
   cli.set_read_timeout(60, 0);
   cli.set_write_timeout(60, 0);
-  auto headers = auth_headers(token);
+  httplib::Headers headers;
+  if (!token.empty())
+    headers = auth_headers(token);
+
   httplib::Result result;
   if (method == "GET")
     result = cli.Get(path.c_str(), headers);
@@ -61,7 +69,8 @@ json request_json(const std::string &base, const std::string &method, const std:
   else
     throw std::runtime_error("unsupported HTTP method");
   if (!result)
-    throw std::runtime_error("server connection failed");
+    throw std::runtime_error("HTTP request failed: " +
+                             httplib::to_string(result.error()));
   if (result->status < 200 || result->status >= 300) {
     std::string message = "HTTP " + std::to_string(result->status);
     try {

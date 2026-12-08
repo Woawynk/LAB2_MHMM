@@ -54,4 +54,24 @@ if(BUILD_TESTING)
     target_compile_options(share_context_test PRIVATE -Wall -Wextra -Wpedantic)
   endif()
   add_test(NAME share_context_test COMMAND share_context_test)
+
+  add_executable(http_client_test
+      test/http_client_test.cpp
+      src/net_utils.cpp
+      src/crypto.cpp
+  )
+  target_include_directories(http_client_test PRIVATE include)
+  target_link_libraries(http_client_test PRIVATE
+      OpenSSL::Crypto
+      OpenSSL::SSL
+      httplib::httplib
+      nlohmann_json::nlohmann_json
+  )
+  target_compile_definitions(http_client_test PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
+  if(MSVC)
+    target_compile_options(http_client_test PRIVATE /W4 /permissive- /EHsc)
+  else()
+    target_compile_options(http_client_test PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME http_client_test COMMAND http_client_test)
 endif()

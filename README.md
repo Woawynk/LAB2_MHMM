@@ -20,33 +20,66 @@ Các gói được khai báo trong `project_02_source/vcpkg.json`, dùng manifes
 
 ## Cài và build trên Windows
 
-Cần Visual Studio Build Tools với workload “Desktop development with C++”, CMake và Git. Cài vcpkg, đặt biến môi trường `VCPKG_ROOT` trỏ đến thư mục vcpkg, mở PowerShell mới:
+Cần Visual Studio Build Tools với workload “Desktop development with C++”, CMake và Git. Ví dụ dưới đây dùng vcpkg ở `%LOCALAPPDATA%\dev\vcpkg`; nếu cài vcpkg nơi khác, đổi đường dẫn `$env:VCPKG_ROOT`. Chạy từ PowerShell tại thư mục gốc repository:
 
 ```powershell
+$env:VCPKG_ROOT = Join-Path $env:LOCALAPPDATA 'dev\vcpkg'
+$toolchain = Join-Path $env:VCPKG_ROOT 'scripts\buildsystems\vcpkg.cmake'
+if (-not (Test-Path $toolchain)) { throw "Không tìm thấy vcpkg toolchain: $toolchain" }
+
 cmake -S project_02_source -B project_02_source/build `
-  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  "-DCMAKE_TOOLCHAIN_FILE=$toolchain" `
   -DVCPKG_TARGET_TRIPLET=x64-windows
-cmake --build project_02_source/build --config Release
+cmake --build project_02_source/build --config Release --target lab2 http_client_test share_context_test
+ctest --test-dir project_02_source/build -C Release --output-on-failure
 ```
 
 Chương trình nằm tại `project_02_source/build/Release/lab2.exe`.
 
-## Chạy thử trên cùng máy
+## Thử server và client trên Windows
 
+Mở **PowerShell thứ nhất** từ thư mục gốc repository. Tạo secret JWT bằng API .NET tương thích cả Windows PowerShell 5.1 lẫn PowerShell 7, rồi giữ server chạy:
 ```powershell
-$env:LAB2_JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
-.\project_02_source\build\Release\lab2.exe server
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 48
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$env:LAB2_JWT_SECRET = [Convert]::ToBase64String($bytes)
+
+.\project_02_source\build\Release\lab2.exe server 127.0.0.1 8080 .\lab2-demo.sqlite
 ```
 
-Mở PowerShell thứ hai; mật khẩu nhập ẩn trong lúc chạy lệnh:
+Chờ dòng `Listening on http://127.0.0.1:8080`. Mở **PowerShell thứ hai**, cũng ở thư mục gốc. Dùng tên tài khoản thử nghiệm riêng để không đụng dữ liệu tài khoản khác:
 
 ```powershell
 $exe = '.\project_02_source\build\Release\lab2.exe'
-& $exe register http://127.0.0.1:8080 hoa
-& $exe login http://127.0.0.1:8080 hoa
+$base = 'http://127.0.0.1:8080'
+& $exe register $base hoa_demo
 ```
 
-Lệnh đăng nhập in JWT. Truyền JWT đó vào các lệnh yêu cầu token. Mỗi lần khởi động server cần đặt lại `LAB2_JWT_SECRET`; SQLite vẫn giữ user, note và share, nhưng token cũ không dùng được nếu secret đổi.
+Nhập mật khẩu dài ít nhất 10 ký tự và nhập lại giống hệt khi được hỏi. Trên Windows, ký tự không hiển thị khi nhập trong terminal tương tác. Sau khi đăng ký, đăng nhập:
+
+```powershell
+& $exe login $base hoa_demo
+```
+
+Lệnh đăng nhập in JWT. Sao chép token và gán vào `$token` (không đưa token vào README, Git hoặc ảnh chụp công khai):
+
+```powershell
+$token = 'DAN_JWT_VUA_NHAN_VAO_DAY'
+& $exe upload $base $token .\project_02_source\test\fixture.txt .\demo-note.key
+```
+
+Ghi lại `Note ID` được in ra, rồi tải xuống và so sánh byte:
+
+```powershell
+$noteId = 'DAN_NOTE_ID_VUA_NHAN_VAO_DAY'
+& $exe download $base $token $noteId .\demo-note.key .\downloaded-fixture.txt
+Get-FileHash .\project_02_source\test\fixture.txt -Algorithm SHA256
+Get-FileHash .\downloaded-fixture.txt -Algorithm SHA256
+```
+
+Hai giá trị SHA256 phải giống nhau. Để kiểm tra kết nối riêng, `curl.exe -i http://127.0.0.1:8080/api/notes` trả `401 Unauthorized` là bình thường vì yêu cầu chưa có Bearer token. Khi server khởi động lại, cần tạo lại `LAB2_JWT_SECRET`; SQLite vẫn giữ tài khoản và note nhưng token cũ sẽ không hợp lệ nếu secret thay đổi.
 
 ## Luồng sử dụng
 

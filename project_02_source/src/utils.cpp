@@ -4,6 +4,7 @@
 #include <fstream>
 
 #ifdef _WIN32
+#include <Windows.h>
 #include <conio.h>
 #endif
 
@@ -11,6 +12,15 @@ std::string prompt_password(const std::string &prompt) {
   std::cout << prompt << std::flush;
 #ifdef _WIN32
   std::string value;
+  const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+  DWORD console_mode = 0;
+  if (input == INVALID_HANDLE_VALUE || !GetConsoleMode(input, &console_mode)) {
+    if (!std::getline(std::cin, value))
+      throw std::runtime_error("cannot read password from standard input");
+    std::cout << "\n";
+    return value;
+  }
+
   for (;;) {
     const int ch = _getch();
     if (ch == '\r' || ch == '\n')
@@ -56,7 +66,8 @@ std::string load_secret(const std::string &path) {
     s.pop_back();
   return crypto::base64_decode(s);
 }
-std::string need(const std::vector<std::string> &a, std::size_t i, const char *what) {
+std::string need(const std::vector<std::string> &a, std::size_t i,
+                 const char *what) {
   if (a.size() <= i)
     throw std::runtime_error(std::string("missing ") + what);
   return a[i];

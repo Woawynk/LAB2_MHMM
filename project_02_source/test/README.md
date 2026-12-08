@@ -2,6 +2,11 @@
 
 Ghi kết quả, lệnh, phiên bản compiler/thư viện, thời điểm và ảnh chụp terminal vào báo cáo sau khi chạy thật. Các bước dưới đây là kế hoạch, chưa đánh dấu đạt trước khi thực hiện.
 
+## Automated tests
+- Build `lab2`, `http_client_test` and `share_context_test`, then run `ctest --test-dir project_02_source/build -C Release --output-on-failure`.
+- `http_client_test` starts a local HTTP server on an ephemeral port and verifies that registration requests omit an empty Authorization header while authenticated requests send the Bearer token.
+- `share_context_test` covers ECDH key wrapping/unwrapping and SQLite share context.
+
 ## Authentication
 - Đăng ký thành công, đăng ký trùng trả lỗi; username/password ngắn bị từ chối.
 - Đăng nhập đúng nhận JWT; mật khẩu sai trả 401.
