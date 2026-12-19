@@ -43,6 +43,8 @@ bool auth_user(const httplib::Request &req, const std::string &secret, std::stri
   return h.rfind(prefix, 0) == 0 && crypto::verify_token(h.substr(prefix.size()), secret, username);
 }
 httplib::Headers auth_headers(const std::string &token) {
+  if (token.empty())
+    return {};
   return {{"Authorization", "Bearer " + token}};
 }
 json request_json(const std::string &base, const std::string &method, const std::string &path, const std::string &token, const json &body) {
@@ -60,6 +62,8 @@ json request_json(const std::string &base, const std::string &method, const std:
     result = cli.Delete(path.c_str(), headers);
   else
     throw std::runtime_error("unsupported HTTP method");
+  std::cout << "Response Error Code: " << static_cast<int>(result.error()) 
+          << " (" << httplib::to_string(result.error()) << ")" << std::endl;
   if (!result)
     throw std::runtime_error("server connection failed");
   if (result->status < 200 || result->status >= 300) {

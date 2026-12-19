@@ -34,7 +34,10 @@ Chương trình nằm tại `project_02_source/build/Release/lab2.exe`.
 ## Chạy thử trên cùng máy
 
 ```powershell
-$env:LAB2_JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$bytes = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:LAB2_JWT_SECRET = [Convert]::ToBase64String($bytes)
+
 .\project_02_source\build\Release\lab2.exe server
 ```
 
@@ -42,18 +45,46 @@ Mở PowerShell thứ hai; mật khẩu nhập ẩn trong lúc chạy lệnh:
 
 ```powershell
 $exe = '.\project_02_source\build\Release\lab2.exe'
-& $exe register http://127.0.0.1:8080 hoa
-& $exe login http://127.0.0.1:8080 hoa
+& $exe register http://127.0.0.1:8080 <Ten dang nhap>
+& $exe login http://127.0.0.1:8080 <Ten dang nhap>
 ```
 
 Lệnh đăng nhập in JWT. Truyền JWT đó vào các lệnh yêu cầu token. Mỗi lần khởi động server cần đặt lại `LAB2_JWT_SECRET`; SQLite vẫn giữ user, note và share, nhưng token cũ không dùng được nếu secret đổi.
 
+```powershell
+$token = "Chuoi Token in ra terminal"
+```
+
 ## Luồng sử dụng
 
+Người gửi (cli1) và người nhận (cli2) login và gán token riêng của 2 tài khoản
+
 1. Người nhận tạo cặp khóa: `lab2 keygen recipient-private.pem recipient-public.der`. Private key được mã hóa bằng mật khẩu; gửi public key cho người chia sẻ qua một kênh khác.
+
+```powershell (cli2)
+Set-Content -Path input.txt -Value "Day la noi dung ghi chu!" -> tạo ghi chú
+& $exe keygen recipient-private.pem recipient-public.der -> nhập private_key và confirm
+```
+
 2. Người gửi tạo note: `lab2 upload <base-url> <token> <input-file> <note-key-file>`. Client lưu khóa note cục bộ và in ID.
+
+```powershell (cli1)
+& $exe upload http://127.0.0.1:8080 $token input.txt note.key
+```
+
 3. Chia sẻ: `lab2 share <base-url> <token> <note-id> <note-key-file> <recipient-public.der> <minutes>`. Server trả link `/api/share/<id>` có hạn. Xác minh fingerprint public key với người nhận qua kênh tin cậy trước khi dùng để giảm nguy cơ giả mạo khóa.
+
+```powershell (cli1)
+& $exe share http://127.0.0.1:8080 $token <Note-id tu buoc 2> note.key recipient-public.der 10
+```
+
 4. Người nhận chạy `lab2 open-share <base-url> <share-id> <recipient-private.pem> <output-file>`, nhập mật khẩu private key; client lấy ciphertext và giải mã cục bộ.
+
+```powershell (cli2)
+& $exe open-share http://127.0.0.1:8080 <share-id tu buoc 3> recipient-private.pem output.txt
+Get-Content output.txt -> Doc noi dung
+```
+
 5. Chủ sở hữu có thể `list`, `download`, `revoke` hoặc `delete`.
 
 Dùng `lab2` không kèm lệnh để xem cú pháp đầy đủ. Lệnh `server` nhận thêm bind, port, đường dẫn DB, và cặp `certificate.pem private-key.pem` để bật HTTPS.
