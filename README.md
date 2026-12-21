@@ -57,13 +57,19 @@ $token = "Chuoi Token in ra terminal"
 
 ## Luồng sử dụng
 
+Các lệnh bên dưới có hỗ trợ tham số mặc định, khi dùng tham số mặc định thì nhập "" thay cho tham số
+
+- Token, url, file khóa có tham số mặc định
+- Tham số mặc định của note_id chỉ sử dụng khi test chương trình (chỉ dùng 1 file note)
+- username và share_id không hỗ trợ tham số mặc định
+
 Người gửi (cli1) và người nhận (cli2) login và gán token riêng của 2 tài khoản
 
-1. Người nhận tạo cặp khóa: `lab2 keygen recipient-private.pem recipient-public.der`. Private key được mã hóa bằng mật khẩu; gửi public key cho người chia sẻ qua một kênh khác.
+1. Người nhận tạo cặp khóa: `lab2 keygen private.pem public.der`. Private key được mã hóa bằng mật khẩu; gửi public key cho người chia sẻ qua một kênh khác (Zalo,...).
 
 ```powershell (cli2)
 Set-Content -Path input.txt -Value "Day la noi dung ghi chu!" -> tạo ghi chú
-& $exe keygen recipient-private.pem recipient-public.der -> nhập private_key và confirm
+& $exe keygen private.pem public.der -> nhập private_key và confirm
 ```
 
 2. Người gửi tạo note: `lab2 upload <base-url> <token> <input-file> <note-key-file>`. Client lưu khóa note cục bộ và in ID.
@@ -72,16 +78,16 @@ Set-Content -Path input.txt -Value "Day la noi dung ghi chu!" -> tạo ghi chú
 & $exe upload http://127.0.0.1:8080 $token input.txt note.key
 ```
 
-3. Chia sẻ: `lab2 share <base-url> <token> <note-id> <note-key-file> <recipient-public.der> <minutes>`. Server trả link `/api/share/<id>` có hạn. Xác minh fingerprint public key với người nhận qua kênh tin cậy trước khi dùng để giảm nguy cơ giả mạo khóa.
+3. Chia sẻ: `lab2 share <base-url> <token> <note-id> <note-key-file> <public.der> <minutes>`. Server trả link `/api/share/<id>` có hạn. Xác minh fingerprint public key với người nhận qua kênh tin cậy trước khi dùng để giảm nguy cơ giả mạo khóa.
 
 ```powershell (cli1)
-& $exe share http://127.0.0.1:8080 $token <Note-id tu buoc 2> note.key recipient-public.der 10
+& $exe share http://127.0.0.1:8080 $token <Note-id tu buoc 2> note.key public.der 10
 ```
 
-4. Người nhận chạy `lab2 open-share <base-url> <share-id> <recipient-private.pem> <output-file>`, nhập mật khẩu private key; client lấy ciphertext và giải mã cục bộ.
+4. Người nhận chạy `lab2 open-share <base-url> <share-id> <private.pem> <output-file>`, nhập mật khẩu private key; client lấy ciphertext và giải mã cục bộ.
 
 ```powershell (cli2)
-& $exe open-share http://127.0.0.1:8080 <share-id tu buoc 3> recipient-private.pem output.txt
+& $exe open-share http://127.0.0.1:8080 <share-id tu buoc 3> private.pem output.txt
 Get-Content output.txt -> Doc noi dung
 ```
 

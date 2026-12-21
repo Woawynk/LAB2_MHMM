@@ -12,4 +12,4 @@ void write_file(const std::string &path, const std::string &bytes);
 void save_secret(const std::string &path, const std::string &secret);
 std::string load_secret(const std::string &path);
 //Kiểm tra xem có đủ tham số dòng lệnh hay không
-std::string need(const std::vector<std::string> &a, std::size_t i, const char *what);
+std::string need(const std::vector<std::string> &a, std::size_t i, const char *what, const std::string &default_value = "");

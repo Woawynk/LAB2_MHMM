@@ -56,8 +56,13 @@ std::string load_secret(const std::string &path) {
     s.pop_back();
   return crypto::base64_decode(s);
 }
-std::string need(const std::vector<std::string> &a, std::size_t i, const char *what) {
-  if (a.size() <= i)
-    throw std::runtime_error(std::string("missing ") + what);
-  return a[i];
+std::string need(const std::vector<std::string> &a, std::size_t i, const char *what, const std::string &default_value) {
+  if (a.size() <= i){
+    if (default_value.empty())
+      throw std::runtime_error(std::string("missing ") + what);
+    return default_value;
+  }
+  if (!a[i].empty())
+    return a[i];
+  return default_value;
 }
